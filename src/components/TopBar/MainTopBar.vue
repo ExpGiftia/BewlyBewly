@@ -150,6 +150,7 @@ defineExpose({
     :is-fixed="isTopBarFixed"
     :force-white-icon="forceWhiteIcon"
     :show-search-bar="showSearchBar"
+    classic-bar
     logo-href="//www.bilibili.com"
   >
     <template #logo-popover>

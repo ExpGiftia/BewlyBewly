@@ -24,6 +24,7 @@ const {
   forceLightBar = false,
   showSearchBar = true,
   searchType = 'all',
+  classicBar = false,
 } = defineProps<{
   showTopBar?: boolean
   isFixed?: boolean
@@ -31,6 +32,7 @@ const {
   forceLightBar?: boolean
   showSearchBar?: boolean
   searchType?: 'all' | 'live'
+  classicBar?: boolean
   logoHref: string
   logoTitle?: string
   moreItems?: { name: string, url: string, icon: string, target?: string }[]
@@ -40,6 +42,9 @@ const { activatedPage, reachTop } = useBewlyApp()
 const { isDark } = useDark()
 const session = useSessionStore()
 const mid = computed(() => session.userID ?? '')
+
+// 主站顶栏跟随 B 站原生样式：实色底栏 + 阴影；有横幅的页面仍保留透明渐变
+const classicSolid = computed(() => classicBar && !forceWhiteIcon && !forceLightBar)
 
 const popups = provideTopBarPopups()
 const logoRef = ref<HTMLElement | null>(null)
@@ -163,7 +168,7 @@ defineExpose({
       v-if="showTopBar"
       ref="headerTarget"
       w="full" transition="all 300 ease-in-out"
-      :class="{ 'hide': hideTopBar, 'force-white-icon': forceWhiteIcon, 'force-light-bar': forceLightBar }"
+      :class="{ 'hide': hideTopBar, 'force-white-icon': forceWhiteIcon, 'force-light-bar': forceLightBar, 'classic-bar': classicBar, 'classic-solid': classicSolid }"
       :style="{ position: isFixed ? 'fixed' : 'absolute' }"
     >
       <main
@@ -173,7 +178,7 @@ defineExpose({
         h="$bew-top-bar-height"
       >
         <div
-          v-if="!reachTop"
+          v-if="!classicSolid && !reachTop"
           style="
             mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1), rgba(0, 0, 0, 1) 24px, rgba(0, 0, 0, 0.9) 44px, transparent);
           "
@@ -183,6 +188,7 @@ defineExpose({
         />
 
         <div
+          v-if="!classicSolid"
           pos="absolute top-0 left-0" w-full
           pointer-events-none opacity-100 duration-300
           :style="{
@@ -194,7 +200,7 @@ defineExpose({
 
         <Transition name="fade">
           <div
-            v-if="settings.showTopBarThemeColorGradient && !forceWhiteIcon && !forceLightBar && reachTop && isDark"
+            v-if="!classicSolid && settings.showTopBarThemeColorGradient && !forceWhiteIcon && !forceLightBar && reachTop && isDark"
             pos="absolute top-0 left-0" w-full h="$bew-top-bar-height" pointer-events-none
             :style="{ background: 'linear-gradient(to bottom, var(--bew-theme-color-10), transparent)' }"
           />
@@ -247,7 +253,7 @@ defineExpose({
           <slot name="left-extra" />
         </div>
 
-        <div flex="inline 1 md:justify-center items-center" w="full">
+        <div class="top-bar-search" flex="inline 1 md:justify-center items-center" w="full">
           <Transition name="slide-out">
             <SearchBar
               v-if="showSearchBar"
@@ -416,6 +422,71 @@ defineExpose({
 
 .hide {
   transform: translateY(-100%);
+}
+
+/* 主站顶栏：对齐 B 站原生顶栏的实色底栏、24px 边距与搜索框样式 */
+header.classic-bar main {
+  max-width: 2560px;
+  padding-inline: 24px;
+}
+
+header.classic-solid {
+  background-color: var(--bew-bg);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.08);
+}
+
+/* 原版深色顶栏的底色比 Bewly 页面底色略亮一些 */
+:host(.dark) header.classic-solid {
+  background-color: #17181a;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.3);
+}
+
+header.classic-bar .top-bar-nav .nav-items {
+  font-size: 14px;
+}
+
+header.classic-bar .top-bar-nav .nav-items :deep(a) {
+  font-size: 14px;
+}
+
+header.classic-bar :deep(#search-wrap) {
+  max-width: 461px;
+  height: 40px;
+}
+
+header.classic-bar :deep(.search-bar input) {
+  border-radius: 8px !important;
+  font-size: 14px !important;
+}
+
+header.classic-solid :deep(.search-bar input) {
+  background-color: var(--bew-fill-1) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+header.classic-solid :deep(.search-bar.focus input) {
+  box-shadow: 0 0 0 2px var(--bew-theme-color) !important;
+}
+
+@media (max-width: 480px) {
+  header main,
+  header.classic-bar main {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
+  .top-bar-search {
+    min-width: 0;
+  }
+
+  .top-bar-search :deep(.search-bar input) {
+    padding-inline: 12px 60px !important;
+  }
+
+  .top-bar-nav {
+    flex-shrink: 0;
+  }
 }
 
 :deep(.search-bar) {

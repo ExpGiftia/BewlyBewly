@@ -87,6 +87,7 @@
     "typescript": "6.0.3",
     "unocss": "66.11.0",
     "unplugin-auto-import": "21.1.0",
+    "unrun": "0.3.1",
     "vite": "8.3.4",
     "vitest": "5.0.5",
     "vue": "3.5.44",
